@@ -1,19 +1,28 @@
-# Alpha QA record
+# Quality checks · 0.2.0-alpha.1
 
-Local checks on CachyOS x86_64, 2026-12-16. No publishing or signing was performed.
+Local Linux x86_64 release checks. For reproduction commands see [AGENTS.md](../AGENTS.md#development-and-checks).
 
-* Built the Tauri 2 release executable against GTK 3 and WebKitGTK 4.1 using isolated build dependencies. Launched the native application on an isolated X11 display and reviewed all six workspaces at [1280×720](screenshots/1280x720), [1920×1080](screenshots/1920x1080) and [2560×1440](screenshots/2560x1440). The dense navigation overlapped at laptop width during development; the revised toolbar fits at 1280. Long inspectors scroll independently. The final native build was also viewed at 1400×860.
-* Live monitoring reported 39 channels including seven fan channels on the test host. This is one machine's result, not a compatibility claim. The local OpenRGB server was offline. No real RGB writes or physical cooling tests. The local Arch test AppImage launched on the isolated display and was started in the desktop session.
-* Three Rust tests cover loopback protocol and stale identity rejection, descriptor safety and monitoring. Five Vitest tests cover masks, dimming, missing temperatures, geometry, effects and import validation. Two Playwright integration tests cover editing and persistence, rejected import and mode separation in Chromium. See [contributing](../CONTRIBUTING.md) for commands.
-* Generated DEB, RPM, AppImage and Arch packages locally. Package generation is distinct from successful installation. Remaining gates: clean distribution installs, compositor and tray coverage, suspend/resume, physical RGB and hot-plug testing, license review of final bundles, and release signing.
+|Check|Local result|
+|---|---|
+|TypeScript, Prettier, rustfmt, Clippy with warnings denied|Passed|
+|Rust release tests|5 passed, including a loopback OpenRGB server, descriptor validation, mode packets and read-only sensor fixtures|
+|Vitest|5 passed for profile and effect behavior|
+|Playwright|5 passed, covering absence of hardware, Sync All, power, channel selection and sensor states|
+|Packaging|Built x86_64 DEB, RPM, Arch package and AppImage. No system installation performed.|
 
-## Performance sample
+## Native review
 
-One 1400×860 native release run in Xvfb with WebKit DMA-BUF rendering disabled, fresh preferences and a private D-Bus session. Window mapped in 0.50 s; the first screenshot showing the green navigation was observed at 0.61 s (includes capture overhead). Five-second process-tree samples using `/proc` CPU time and proportional set size:
+Ran the local AppImage with bundled WebKitGTK on CachyOS using a private Xvfb display and isolated application data. Inspected Lighting, Cooling and Settings at 1280×720, 1920×1080 and 2560×1440. Also checked the minimum 900×592 window. Reviewed the compact lights-off state and the local Static draft, including the color controls and Apply button. Captures stay out of source control.
 
-|State|CPU, % of one core|Mean of endpoint PSS readings|
+The running OpenRGB SDK exposed four controllers, including a keyboard with one combined zone and a motherboard with three addressable channels. The final session had no connected OpenRazer device. Linux temperature and RPM channels were visible. No physical lighting commands were issued. Physical color, brightness, zone ordering, disconnect recovery and OpenRazer writes remain unverified. Cooling has no write path.
+
+## Observed resource use
+
+One launch took **0.50 s** from process creation to a mapped window, not to completed discovery. At 1280×720 with software rendering, measured the launcher descendants including WebKit over one seven-second interval per view. CPU is user plus system CPU time divided by elapsed time, where 100% represents one logical CPU. Memory is the mean of the initial and final summed proportional set sizes from Linux `smaps_rollup`.
+
+|View|CPU|PSS|
 |---|---:|---:|
-|Gaming preview, 15 fps setting|93.36|323 MiB|
-|Same view paused|0.40|353 MiB|
+|Lighting, idle Static draft|0.29%|261.5 MiB|
+|Cooling, 3 s sample interval|0.43%|260.4 MiB|
 
-The software-rendered animated preview is expensive. Pause with Space or reduce the preview rate under Performance. These are short local measurements, not GPU-accelerated desktop results or a memory trend. Separately, the Node compositor averaged 0.070 ms per four-device frame over 5,000 frames after 200 warm-ups (Gaming profile, compiled once per device). This excludes SVG painting, IPC and physical output. Recheck on real compositors before setting power or performance targets.
+These short samples exclude Xvfb and the separately running hardware daemons. Repeat on native Wayland with the distribution WebKit and longer intervals before drawing conclusions about typical resource use.

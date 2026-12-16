@@ -7,26 +7,138 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::DialogExt;
 
 async fn sdk<T: Send + 'static>(
-    op: impl FnOnce(&mut OpenRgb) -> io::Result<T> + Send + 'static,
+    op: impl FnOnce() -> io::Result<T> + Send + 'static,
 ) -> Result<T, String> {
     static BUS: Mutex<()> = Mutex::new(());
     tauri::async_runtime::spawn_blocking(move || {
         let _lock = BUS
             .try_lock()
             .map_err(|_| "SDK busy, try again".to_string())?;
-        let mut sdk = OpenRgb::local().map_err(|e| format!("OpenRGB · {e}"))?;
-        op(&mut sdk).map_err(|e| format!("SDK · {e}"))
+        op().map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?
 }
+#[derive(Default, serde::Serialize)]
+struct Discovery {
+    devices: Vec<Device>,
+    rgb_error: Option<String>,
+    razer_error: Option<String>,
+    openrgb: bool,
+    openrazer: bool,
+    hwmon: bool,
+}
+impl Discovery {
+    fn add(&mut self, result: io::Result<Vec<Device>>) -> Option<String> {
+        match result {
+            Ok(devices) => {
+                self.devices
+                    .extend(devices.into_iter().filter(Device::relevant));
+                None
+            }
+            Err(e) => Some(e.to_string()),
+        }
+    }
+}
 #[tauri::command]
-async fn discover() -> Result<Vec<Device>, String> {
-    sdk(|client| client.discover()).await
+async fn discover(rgb: bool, razer: bool) -> Result<Discovery, String> {
+    sdk(move || {
+        let mut data = Discovery::default();
+        #[cfg(target_os = "linux")]
+        {
+            use std::path::Path;
+            data.openrgb = Path::new("/usr/bin/openrgb").is_file();
+            data.openrazer =
+                Path::new("/usr/bin/openrazer-daemon").is_file() || providers::razer::running();
+            data.hwmon = Path::new("/sys/class/hwmon").is_dir();
+            if razer && data.openrazer {
+                data.razer_error = data.add(providers::razer::Razer.discover());
+            }
+        }
+        if rgb {
+            data.rgb_error = data.add(OpenRgb::local().and_then(|mut c| c.discover()));
+        }
+        Ok(data)
+    })
+    .await
 }
 #[tauri::command]
 async fn apply(frames: Vec<Frame>) -> Result<usize, String> {
-    sdk(move |client| client.apply(&frames)).await
+    sdk(move || {
+        if frames.is_empty() || frames.len() > 96 {
+            return Err(io::Error::other("Invalid lighting selection"));
+        }
+        let (rgb, rz): (Vec<_>, Vec<_>) =
+            frames.into_iter().partition(|f| f.id.starts_with("rgb-"));
+        let mut count = 0;
+        if !rz.is_empty() {
+            #[cfg(target_os = "linux")]
+            {
+                count += providers::razer::Razer.apply(&rz)?;
+            }
+            #[cfg(not(target_os = "linux"))]
+            return Err(io::Error::other("Unsupported provider"));
+        }
+        if !rgb.is_empty() {
+            count += OpenRgb::local()
+                .and_then(|mut c| c.apply(&rgb))
+                .map_err(|e| {
+                    io::Error::other(format!("OpenRGB: {e}. {count} OpenRazer request(s) sent."))
+                })?;
+        }
+        Ok(count)
+    })
+    .await
+}
+
+#[cfg(target_os = "linux")]
+static SERVER: Mutex<Option<std::process::Child>> = Mutex::new(None);
+#[tauri::command]
+async fn start_openrgb() -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    return sdk(|| {
+        use std::process::{Command, Stdio};
+        if OpenRgb::local().is_ok() {
+            return Ok(());
+        }
+        let mut server = SERVER
+            .lock()
+            .map_err(|_| io::Error::other("OpenRGB is busy"))?;
+        if let Some(child) = server.as_mut() {
+            if child.try_wait()?.is_none() {
+                return Err(io::Error::other(
+                    "OpenRGB is starting. Refresh in a moment.",
+                ));
+            }
+        }
+        *server = Some(
+            Command::new("/usr/bin/openrgb")
+                .args([
+                    "--server",
+                    "--server-host",
+                    "127.0.0.1",
+                    "--server-port",
+                    "6742",
+                    "--noautoconnect",
+                ])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()?,
+        );
+        for _ in 0..32 {
+            std::thread::sleep(std::time::Duration::from_millis(350));
+            if OpenRgb::local().is_ok() {
+                return Ok(());
+            }
+        }
+        Err(io::Error::other(
+            "SDK unavailable. In OpenRGB, enable the SDK server on 127.0.0.1:6742 and refresh.",
+        ))
+    })
+    .await;
+    #[cfg(not(target_os = "linux"))]
+    Err("Start the SDK server in OpenRGB".into())
 }
 #[tauri::command]
 fn startup(app: tauri::AppHandle, enable: Option<bool>) -> Result<bool, String> {
@@ -132,6 +244,7 @@ fn main() {
             startup,
             running_apps,
             discover,
+            start_openrgb,
             apply,
             monitoring::sample,
             export_json
@@ -154,6 +267,15 @@ fn main() {
                 .build(app)?;
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("Lights On could not open");
+        .build(tauri::generate_context!())
+        .expect("Lights On could not open")
+        .run(|_app, _event| {
+            #[cfg(target_os = "linux")]
+            if let tauri::RunEvent::Exit = _event {
+                if let Some(mut child) = SERVER.lock().ok().and_then(|mut s| s.take()) {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                }
+            }
+        });
 }

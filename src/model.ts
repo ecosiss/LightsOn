@@ -23,6 +23,21 @@ export interface Device {
   zones: { name: string; start: number; count: number }[];
   leds: string[];
 }
+export interface Capability {
+  name: string;
+  color: boolean;
+  brightness: boolean;
+  speed: boolean;
+}
+export interface Light extends Device {
+  effects: Capability[];
+  provider: "OpenRGB" | "OpenRazer";
+  product: string;
+  color: [number, number, number] | null;
+  current: string | null;
+  brightness: number | null;
+  native_dim: boolean;
+}
 export const effects = [
   "Spectrum Wave",
   "Static",
@@ -59,9 +74,19 @@ const title = z
   .min(1)
   .max(52)
   .regex(/^[^\x00-\x1f]+$/);
-const id = z.string().regex(/^(sim-[a-z]+|rgb-[a-f0-9]{16})$/);
-const uid = z.string().regex(/^[a-z0-9-]{1,50}$/i);
+// Read historic profile IDs for round trips only. Never use a saved ID for discovery.
+const id = z.string().regex(/^(sim-[a-z]+|(?:rgb|rz)-[a-f0-9]{16})$/);
 const index = z.number().int().min(0).max(4095);
+const light = z.strictObject({
+  effect: title,
+  color: hex,
+  brightness: pct.int(),
+  speed: pct.int(),
+  zone: index.nullable(),
+  enabled: z.boolean(),
+});
+export type Choice = z.infer<typeof light>;
+const uid = z.string().regex(/^[a-z0-9-]{1,50}$/i);
 const layerSchema = z.strictObject({
   id: uid,
   name: title,
@@ -100,6 +125,7 @@ export const profileSchema = z.strictObject({
   cooling: z.enum(curveNames),
   curve: z.array(pct).length(5),
   fans: z.array(title).length(3),
+  lights: z.record(id, light).optional(),
 });
 export type Profile = z.infer<typeof profileSchema>;
 export type Layer = z.infer<typeof layerSchema>;
@@ -154,48 +180,21 @@ export function preset(
   const layer = makeLayer(effect);
   if (color) layer.palette = [color];
   const layers = [layer];
-  if (name === "Gaming") {
-    layers.push(
-      {
-        ...makeLayer("Breathing", ["sim-mouse"]),
-        name: "Pulse",
-        palette: ["#29c6ff"],
-      },
-      { ...makeLayer("Static"), name: "Base Color", palette: ["#a24bff"] },
-    );
-  }
   return {
     version: 1,
     name,
     id: uuid(),
     layers,
     layout: {},
-    hidden: [
-      "sim-tkl",
-      "sim-headset",
-      "sim-board",
-      "sim-gpu",
-      "sim-cooler",
-      "sim-strip",
-    ],
+    hidden: [],
     dim: {},
     labels: {},
     overrides: {},
-    cooling: "Balanced",
+    cooling: "Manufacturer Default",
     curve: curves[2],
-    fans: ["Front intake 1", "Front intake 2", "Front intake 3"],
+    fans: ["1", "2", "3"],
+    lights: {},
   };
-}
-export function examples() {
-  return [
-    preset("Gaming", "Spectrum Wave"),
-    preset("Productivity", "Static", "#d1eeff"),
-    preset("Minimal", "Static", "#79ffbd"),
-    preset("Rainbow", "Rainbow"),
-    preset("Aurora", "Aurora"),
-    preset("Night Mode", "Static", "#66310b"),
-    preset("Lights Off", "Static", "#000000"),
-  ];
 }
 export function load<T>(key: string, schema: z.ZodType<T>, fallback: T): T {
   try {
@@ -205,57 +204,39 @@ export function load<T>(key: string, schema: z.ZodType<T>, fallback: T): T {
   }
 }
 export const prefs = z.object({
-  accent: hex,
-  scale: z.number().min(0.85).max(1.25),
-  animate: z.boolean(),
-  fps: z.number().min(1).max(30),
+  theme: z.enum(["Graphite", "System"]).default("Graphite"),
+  device: z.string().default(""),
+  razer: z.boolean().default(true),
   poll: z.number().min(1).max(30),
   tray: z.boolean(),
   sdk: z.boolean(),
   monitor: z.boolean(),
-  grid: z.boolean(),
-  snap: z.boolean(),
-  left: z.number().min(180).max(420),
-  right: z.number().min(235).max(440),
   startup: z.string(),
   schedule: z.record(uid, z.string().regex(/^\d\d:\d\d$/)),
   apps: z.record(uid, z.string().max(15)).default({}),
-  swatches: z.array(hex).max(12),
   recent: z.array(hex).max(8),
-  simulation: z.boolean().nullable(),
   profiles: z.array(profileSchema).min(1).max(64),
   active: uid,
 });
 export type Prefs = z.infer<typeof prefs>;
-const profiles = examples();
-export const settings = load("lights-on-v1", prefs, {
-  accent: "#55d94a",
-  scale: 1,
-  animate: true,
-  fps: 15,
-  poll: 2,
+const profiles = [preset("Default", "Static")];
+const defaults: Prefs = {
+  device: "",
+  theme: "Graphite",
+  razer: true,
+  poll: 3,
   tray: false,
   sdk: true,
   monitor: true,
-  grid: true,
-  snap: true,
-  left: 225,
-  right: 282,
   startup: "",
   schedule: {},
   apps: {},
-  swatches: [
-    "#ff2448",
-    "#ff9600",
-    "#ffe835",
-    "#55d94a",
-    "#20dfff",
-    "#367bff",
-    "#983bff",
-    "#ff47c8",
-  ],
   recent: [],
-  simulation: null,
   profiles,
   active: profiles[0].id,
-});
+};
+export const settings = load(
+  "lights-on-v2",
+  prefs,
+  load("lights-on-v1", prefs, defaults),
+);

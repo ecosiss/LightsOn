@@ -12,10 +12,8 @@ install -m644 "src-tauri/target/release/bundle/rpm/Lights On-$version-1.x86_64.r
 test -f "release/$base-x86_64.AppImage"
 install -m755 scripts/{install,uninstall}.sh release/
 install -m644 CHANGELOG.md release/RELEASE-NOTES.md
-tar --transform="s,^,lights-on-$version/," --owner=0 --group=0 -czf "release/$base-source.tar.gz" \
-  .gitignore .github README.md CONTRIBUTING.md CHANGELOG.md CODE_OF_CONDUCT.md SECURITY.md LICENSE \
-  package*.json tsconfig.json index.html playwright.config.ts public src compatibility tests scripts packaging docs \
-  src-tauri/{Cargo.toml,Cargo.lock,build.rs,tauri.conf.json,capabilities,icons,src}
+git diff --quiet HEAD -- || { echo "Commit tracked changes before packaging." >&2; exit 1; }
+git archive --format=tar.gz --prefix="lights-on-$version/" -o "release/$base-source.tar.gz" HEAD
 cd release
 find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\0' | sort -z | xargs -0 sha256sum > SHA256SUMS
 sha256sum -c SHA256SUMS

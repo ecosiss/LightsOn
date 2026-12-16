@@ -2,11 +2,11 @@
 pkgname=lights-on
 pkgver=@VERSION@
 pkgrel=1
-pkgdesc='Desktop RGB lighting studio and read-only hardware monitor'
+pkgdesc='Desktop RGB lighting and cooling monitor'
 arch=('x86_64')
 license=('MIT')
-depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator')
-optdepends=('openrgb: optional local RGB SDK server')
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'dbus')
+optdepends=('openrgb: local RGB SDK server' 'openrazer-daemon: supported Razer keyboards')
 options=('!strip' '!debug')
 source=("lights-on-$pkgver-x86_64.tar.gz")
 sha256sums=('@SHA256@')

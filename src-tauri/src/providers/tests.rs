@@ -84,8 +84,46 @@ fn sdk_roundtrip() {
         let result = OpenRgb::connect(addr).unwrap().apply(&[Frame {
             id,
             colors: vec![[55, 88, 99]],
+            effect: "Static".into(),
+            ..Default::default()
         }]);
         assert_eq!(result.is_err(), stale);
         t.join().unwrap();
     }
+}
+
+#[test]
+fn native_effect_respects_inverted_speed_and_payload_size() {
+    let mut b = fixture();
+    let idx = b.windows(6).position(|w| w == b"Direct").unwrap();
+    b[idx..idx + 6].copy_from_slice(b"Wave\0\0");
+    b[idx + 11] = 1;
+    b[idx + 15] = 4;
+    let d = parse(&b).unwrap();
+    let packet = d.native[0].packet(&Frame {
+        speed: 75,
+        ..Default::default()
+    });
+    assert_eq!(number(&packet[..4]).unwrap() as usize, packet.len());
+    let speed = 8 + d.native[0].fields + 32;
+    assert_eq!(number(&packet[speed..speed + 4]).unwrap(), 1);
+}
+
+#[test]
+fn direct_mode_switches_from_random_to_one_zone_color() {
+    let mut bytes = fixture();
+    let pos = bytes.windows(6).position(|s| s == b"Direct").unwrap() + 7;
+    bytes[pos + 4] = 176; // random, per-LED and adjustable brightness
+    bytes[pos + 20] = 4;
+    bytes[pos + 44] = 3;
+    let device = parse(&bytes).unwrap();
+    assert!(device.native_dim);
+    let m = &device.native[0];
+    let packet = m.packet(&Frame {
+        brightness: 50,
+        ..Default::default()
+    });
+    let base = 8 + m.fields;
+    assert_eq!(number(&packet[base + 36..base + 40]).unwrap(), 2);
+    assert_eq!(number(&packet[base + 44..base + 48]).unwrap(), 1);
 }

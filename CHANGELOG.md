@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.2.0-alpha.1 · local Linux preview
+
+- Replaced six workspaces and the animated canvas with Lighting, Cooling and Settings. Discovery is the only source of connected devices. Moved test hardware into the test suite.
+- Added per-device previews, compatible-device sync, a global power switch, channel selection and a compact local profile menu. Existing version 1 JSON files remain readable.
+- Added local OpenRGB startup, capability-checked native effects, brightness mapping, and a Linux session-bus adapter for the Huntsman V3 Pro Mini. Lighting output still needs physical qualification.
+- Grouped read-only Linux temperature and RPM channels by controller. History sampling runs while Cooling is visible. Added opt-in diagnostic counts.
+- Added hardware-free desktop tests and repository instructions for development agents.
+
 ## 0.1.0-alpha.1 · local Linux preview
 
 * Native Tauri window, tray, configurable startup, six workspaces and original SVG devices.

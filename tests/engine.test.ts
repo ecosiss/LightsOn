@@ -1,13 +1,7 @@
 import { expect, test } from "vitest";
 import { compile } from "../src/engine";
-import {
-  effects,
-  examples,
-  makeLayer,
-  preset,
-  profileSchema,
-} from "../src/model";
-import { simulator } from "../src/hardware/geometry";
+import { effects, makeLayer, preset, profileSchema } from "../src/model";
+import { simulator } from "./fixtures";
 
 test("layer masks preserve underlying colors, with device dimming applied last", () => {
   const [keys, mouse] = simulator;
@@ -75,7 +69,7 @@ test("frames cover advertised channels, including a single shared ARGB output", 
 });
 
 test("profile import rejects invalid capabilities, malformed hardware IDs and unsafe values", () => {
-  const [p] = examples();
+  const p = preset("Read", "Static");
   expect(profileSchema.parse(JSON.parse(JSON.stringify(p)))).toEqual(p);
   for (const changes of [
     { version: 2 },

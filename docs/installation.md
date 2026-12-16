@@ -7,11 +7,11 @@ The alpha targets x86_64. This repository contains build instructions; a GitHub 
 The standard AppImage needs GTK 3, WebKitGTK 4.1 and Ayatana AppIndicator. Install them through the distribution package manager. FUSE must be available, or use `--appimage-extract-and-run` where supported. No desktop files are needed for a standalone run.
 
 ```sh
-chmod +x Lights-On-0.1.0-alpha.1-x86_64.AppImage
-./Lights-On-0.1.0-alpha.1-x86_64.AppImage
+chmod +x Lights-On-0.2.0-alpha.1-x86_64.AppImage
+./Lights-On-0.2.0-alpha.1-x86_64.AppImage
 ```
 
-The separate **arch-local** test image includes a matching Arch WebKit runtime for the development machine. It prefers installed WebKit and otherwise uses bubblewrap and user namespaces to provide helper paths in a private mount namespace. This build is for local testing, not redistribution. Its filename in Downloads may be shortened to `Lights-On-0.1.0-alpha.1.AppImage`. Remove a standalone image by quitting the application and deleting the file.
+The separate **arch-local** test image includes a matching Arch WebKit runtime for the development machine. It prefers installed WebKit and otherwise uses bubblewrap and user namespaces to provide helper paths in a private mount namespace. This build is for local testing, not redistribution. Its filename in Downloads may be shortened to `Lights-On-0.2.0-alpha.1.AppImage`. Remove a standalone image by quitting the application and deleting the file.
 
 ## Package installation
 
@@ -31,7 +31,7 @@ The installer identifies the distribution, package manager and architecture and 
 |Arch, CachyOS, EndeavourOS|pacman / pkg.tar.zst|webkit2gtk-4.1, gtk3, libayatana-appindicator|
 |Fedora, openSUSE|DNF or Zypper / RPM|WebKitGTK 4.1, GTK 3 and Ayatana indicator; names depend on release|
 
-Disable Start at login in Settings before uninstalling. Quit via tray if enabled. Run `bash uninstall.sh` for managed installations. Local profile data is preserved. Use the same steps before changing package types. For no tray support, keep Hide in tray off; GNOME may require an AppIndicator extension. Window positioning is compositor-dependent on Wayland.
+Disable Launch on startup in Settings before uninstalling. Quit via tray if enabled. Run `bash uninstall.sh` for managed installations. Local profile data is preserved. Use the same steps before changing package types. For no tray support, keep Close to system tray off; GNOME may require an AppIndicator extension. Window positioning is compositor-dependent on Wayland.
 
 ## Permissions and background work
 
@@ -39,7 +39,9 @@ Run the GUI without root. Linux monitoring reads what the kernel already grants.
 
 ## Packaging
 
-After `npm ci`, run:
+OpenRazer is optional. Only install the [distribution packages](https://openrazer.github.io/) and matching kernel headers/modules for a supported device. Start its user daemon and use Refresh devices. The application links to libdbus on Linux even if no daemon is running.
+
+After `npm ci`, from a clean, committed Git checkout, run:
 
 ```sh
 node scripts/notices.mjs
