@@ -10,7 +10,7 @@ Lights On lets you control RGB and ARGB lighting on Linux. Match your keyboard t
 
 **[.AppImage](#appimage) &nbsp; | &nbsp; [Arch / AUR](#arch-and-cachyos) &nbsp; | &nbsp; [Debian (.deb)](#debian) &nbsp; | &nbsp; [Ubuntu](#ubuntu) &nbsp; | &nbsp; [Fedora (.rpm)](#fedora)**
 
-For the AppImage, DEB or RPM, open the [Linux builds](https://github.com/ecosiss/lightson---oc-chat/actions/workflows/linux.yml?query=branch%3Amain+status%3Asuccess) while signed in to GitHub. Select a successful run and download **Artifacts → linux-x86_64**. Extract the ZIP and open a terminal in that folder. If the download has expired, [build from source](#build-from-source).
+For the AppImage, DEB or RPM, open the [Linux builds](https://github.com/ecosiss/lights-on-desktop/actions/workflows/linux.yml?query=branch%3Amain+status%3Asuccess) while signed in to GitHub. Select a successful run and download **Artifacts → linux-x86_64**. Extract the ZIP and open a terminal in that folder. If the download has expired, [build from source](#build-from-source).
 
 ### AppImage
 
@@ -26,8 +26,8 @@ chmod +x Lights-On-*-x86_64.AppImage
 Lights On isn't on the AUR yet. To build a local package, install the [Arch build dependencies](docs/installation.md#build-dependencies), Node.js 24 or newer, npm, Git and stable Rust. Run these commands as your regular user:
 
 ```sh
-git clone https://github.com/ecosiss/lightson---oc-chat.git
-cd lightson---oc-chat
+git clone https://github.com/ecosiss/lights-on-desktop.git
+cd lights-on-desktop
 npm ci
 npm run tauri -- build --no-bundle
 bash scripts/arch.sh
@@ -85,8 +85,8 @@ If your motherboard appears but the case fans don't, check the wiring. A SATA ca
 Install [the Linux build dependencies](docs/installation.md#build-dependencies), Node.js 24 or newer and stable Rust. Then run:
 
 ```sh
-git clone https://github.com/ecosiss/lightson---oc-chat.git
-cd lightson---oc-chat
+git clone https://github.com/ecosiss/lights-on-desktop.git
+cd lights-on-desktop
 npm ci
 npm run tauri -- dev
 ```

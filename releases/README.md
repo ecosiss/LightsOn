@@ -4,7 +4,7 @@
 
 ## Download a test build
 
-1. Open [Linux builds on GitHub](https://github.com/ecosiss/lightson---oc-chat/actions/workflows/linux.yml?query=branch%3Amain+status%3Asuccess) while signed in.
+1. Open [Linux builds on GitHub](https://github.com/ecosiss/lights-on-desktop/actions/workflows/linux.yml?query=branch%3Amain+status%3Asuccess) while signed in.
 2. Choose a successful `main` run. Under **Artifacts**, download `linux-x86_64` and extract the ZIP.
 3. Open a terminal in the extracted folder. Check the files and start the AppImage:
 
@@ -14,7 +14,7 @@ chmod +x Lights-On-*-x86_64.AppImage
 ./Lights-On-*-x86_64.AppImage
 ```
 
-If the list is empty or an artifact has expired, [build from source](../README.md#build-from-source). GitHub keeps test builds for a limited time. Tagged versions appear on [GitHub Releases](https://github.com/ecosiss/lightson---oc-chat/releases) once published.
+If the list is empty or an artifact has expired, [build from source](../README.md#build-from-source). GitHub keeps test builds for a limited time. Tagged versions appear on [GitHub Releases](https://github.com/ecosiss/lights-on-desktop/releases) once published.
 
 ## Choose a package
 
