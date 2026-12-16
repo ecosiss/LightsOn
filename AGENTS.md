@@ -16,15 +16,15 @@ These instructions apply throughout this repository. Work in the existing Tauri 
 ## Where to work
 
 - `src/main.tsx` owns the desktop shell, tabs, shortcuts and optional local selection rules. `src/store.ts` is the Zustand state and Tauri command boundary; `src/model.ts` validates preferences and profiles with Zod.
-- `src/Lighting.tsx`, `src/Cooling.tsx`, `src/Settings.tsx` and `src/Profiles.tsx` compose the screens and profile dialog. Reuse `src/controls.tsx` and the variables in `src/style.css`. Use Inter, 13 px body text, compact neutral graphite surfaces, tabular readings and restrained lime selection/action colors. See [design rules](docs/design-system.md).
-- `src/hardware/Viewer.tsx` maps provider/product/layout to lazy local WebP art. `scripts/artwork.py` optionally regenerates it using Pillow and DejaVu Sans. Never substitute a different model's photo. Keep attribution and redistribution evidence. `src/engine.ts` and `src/hardware/geometry.ts` render imported legacy layer frames.
+- `src/Lighting.tsx`, `src/Cooling.tsx`, `src/Settings.tsx` and `src/Profiles.tsx` compose the screens and profile dialog. Reuse `src/controls.tsx` and the variables in `src/style.css`. Use Inter, 13 px body text, compact neutral graphite surfaces, tabular readings and restrained blue selection/action colors. See [design rules](docs/design-system.md).
+- `src/hardware/Viewer.tsx` maps provider/product/layout to lazy local WebP art. `scripts/artwork.py` draws keyboard and RAM artwork. `scripts/models.py` and `scripts/model-images.py` produce the motherboard and fan renders. Never substitute a different model's photo or infer a fan from an ARGB header. Keep attribution and redistribution evidence. `src/engine.ts` and `src/hardware/geometry.ts` render imported legacy layer frames.
 - `src-tauri/src/main.rs` registers Tauri commands, tray, single-instance, startup and provider lifetime. Keep blocking I/O off the webview thread and serialize lighting operations. Restrict command arguments; keep `src-tauri/capabilities` and CSP minimal.
 - `src-tauri/src/providers.rs` implements a bounded OpenRGB loopback SDK client. Preserve v3 negotiation, identity and frame checks, inverted ranges and per-zone restrictions. `providers/razer.rs` uses Linux session D-Bus with method and ID checks. Avoid duplicate writers. No automatic hardware writes on startup, discovery, profile selection or preview.
 - `src-tauri/src/monitoring.rs` reads Linux hwmon, procfs and DRM. Missing, faulted and zero are distinct. One tachometer is one channel. SATA supplies power only. Any future cooling proposal needs documented model-specific limits, autonomous firmware fallback on process failure and independent fault testing before exposing controls.
 
 ## Development and checks
 
-Target Linux first, including Arch/CachyOS, Debian-based releases and Fedora. Keep OS-specific APIs behind Rust platform gates for future ports. Run the GUI unprivileged. Read [README](README.md) for system packages. Use stable Rust, Node 24+, npm and both lockfiles. React 19 with strict TypeScript is built by Vite. Prefer small typed components, ordinary CSS, Rust `Result` errors and existing dependencies. Format with `npm run format` and `cargo fmt --manifest-path src-tauri/Cargo.toml`.
+Target Linux first, including Arch/CachyOS, Debian-based releases and Fedora. Keep OS-specific APIs behind Rust platform gates for future ports. Run the GUI unprivileged. See [build dependencies](docs/installation.md#build-dependencies) for system packages. Use stable Rust, Node 24+, npm and both lockfiles. React 19 with strict TypeScript is built by Vite. Prefer small typed components, ordinary CSS, Rust `Result` errors and existing dependencies. Format with `npm run format` and `cargo fmt --manifest-path src-tauri/Cargo.toml`.
 
 ```sh
 npm ci
@@ -45,16 +45,16 @@ Tests require no devices. Keep all mock descriptors, clocks and readings in `tes
 
 ## Packaging and handoff
 
-From root, use `npm run tauri -- build --no-bundle` for an optimized executable. Keep versions in the two manifests, lockfiles and Tauri config aligned. Regenerate `packaging/NOTICE.txt` with `node scripts/notices.mjs` after dependency changes. From a clean committed checkout and fresh `release/`:
+From root, use `npm run tauri -- build --no-bundle` for an optimized executable. Keep versions in the two manifests, lockfiles and Tauri config aligned. Regenerate `packaging/NOTICE.txt` with `node scripts/notices.mjs` after dependency changes. From a clean committed checkout and fresh `releases/linux-x86_64/`:
 
 ```sh
 npm run tauri -- build --bundles deb,rpm
 bash scripts/appimage.sh
 bash scripts/arch.sh               # optional: Arch makepkg host
 bash scripts/release.sh
-bash release/install.sh --check
+bash releases/linux-x86_64/install.sh --check
 ```
 
 The source archive uses Git HEAD. Exclude installation data, credentials, diagnostics, raw device descriptors, nonredistributable images and local test bundles. Review staged paths and diffs. Report what ran and which hardware or environments remain unverified. CI is in `.github/workflows/linux.yml`; a release draft requires a matching version tag. Never present local results as remote CI.
 
-Prioritize working device discovery, explicit apply, accurate channel boundaries and low idle usage over extra features. See [remaining work](README.md#status-and-next-work) and the [hardware evidence policy](docs/compatibility.md).
+Prioritize working device discovery, explicit apply, accurate channel boundaries and low idle usage over extra features. Next checks: verify physical lighting and reconnects on individual hardware revisions, test installation on clean distributions and repeat [idle measurements](docs/qa.md) across desktops. Follow the [hardware evidence policy](docs/compatibility.md).

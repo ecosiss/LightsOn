@@ -4,8 +4,8 @@ cd "$(dirname "$0")/.."
 version=$(node -p 'require("./package.json").version.replace(/-/g, "_")')
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p release
-out=$PWD/release
+out=$PWD/releases/linux-x86_64
+mkdir -p "$out"
 install -m755 src-tauri/target/release/lights-on "$tmp/"
 install -m644 packaging/{NOTICE.txt,lights-on.desktop} src-tauri/icons/icon.png "$tmp/"
 tar -czf "$tmp/lights-on-$version-x86_64.tar.gz" -C "$tmp" lights-on NOTICE.txt lights-on.desktop icon.png

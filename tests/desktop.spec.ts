@@ -40,8 +40,8 @@ async function fixture(page: Page) {
       name: "Test header",
       kind: "board",
       zones: [
-        { name: "Port A", start: 0, count: 1 },
-        { name: "Port B", start: 1, count: 1 },
+        { name: "Addressable RGB Header 1", start: 0, count: 1 },
+        { name: "Case fan 2", start: 1, count: 1 },
       ],
       effects: [solid, off],
     };
@@ -78,6 +78,12 @@ async function fixture(page: Page) {
                   name: "controller · fault",
                   unit: "°C",
                   value: null,
+                },
+                {
+                  id: "three:fan5",
+                  name: "tachometer · fan5",
+                  unit: "RPM",
+                  value: 490,
                 },
               ],
               denied: 0,
@@ -170,8 +176,14 @@ test("channel scope survives refresh, power cycle and local profile restore", as
 }) => {
   await fixture(page);
   await page.getByTitle("Test header").click();
-  await page.getByText("Advanced").click();
-  await page.getByLabel("Channel", { exact: true }).selectOption("1");
+  await page.getByRole("button", { name: "Addressable RGB Header 1" }).click();
+  await expect(
+    page.getByRole("img", { name: /motherboard lighting/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("img", { name: /fan lighting/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Case fan 2" }).click();
+  await expect(page.getByRole("img", { name: /fan lighting/ })).toBeVisible();
+  expect(await sent(page)).toEqual([]);
   await page.getByText("Apply", { exact: true }).click();
   await expect(page.locator(".status")).toContainText("Profile saved");
   await page.getByLabel("Global lighting").click();
@@ -190,8 +202,9 @@ test("channel scope survives refresh, power cycle and local profile restore", as
   await expect(
     page.getByRole("heading", { name: "Test header" }),
   ).toBeVisible();
-  await page.getByText("Advanced").click();
-  await expect(page.getByLabel("Channel", { exact: true })).toHaveValue("1");
+  await expect(
+    page.getByRole("button", { name: "Case fan 2" }),
+  ).toHaveAttribute("aria-pressed", "true");
   expect(await sent(page)).toEqual([]);
 });
 test("cooling preserves zero, missing channels and a shared tachometer", async ({
@@ -209,5 +222,24 @@ test("cooling preserves zero, missing channels and a shared tachometer", async (
     page.locator("tbody tr").filter({ hasText: "fault" }),
   ).toContainText("—");
   await expect(page.getByRole("slider")).toHaveCount(0);
+  await page.getByRole("button", { name: "shared" }).click();
+  await expect(page.getByAltText("Fan channel · category view")).toHaveCount(0);
+  expect(await sent(page)).toEqual([]);
+});
+test("a live fan tachometer gets a read-only model without an RGB association", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.getByRole("button", { name: "Cooling" }).click();
+  await page.getByRole("button", { name: "tachometer" }).click();
+  const model = page.getByAltText("Fan channel · category view");
+  await expect(model).toBeVisible();
+  await expect
+    .poll(() => model.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator("tbody tr")).toContainText("490 RPM");
+  await expect(page.getByRole("slider")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Apply" })).toHaveCount(0);
   expect(await sent(page)).toEqual([]);
 });

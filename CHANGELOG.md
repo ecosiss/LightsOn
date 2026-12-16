@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.2.0-alpha.2 · Linux preview
+
+- Replaced the green interface accents and desktop icon with silver and blue.
+- Added a motherboard preview with selectable OpenRGB lighting channels. Named fan zones can show a fan preview.
+- Added read-only fan channel history and a fan model alongside active tachometer readings.
+- Moved Linux package output to `releases/linux-x86_64/`. The AppImage builder can retry the official runtime download through a second GitHub URL with the same checksum.
+
 ## 0.2.0-alpha.1 · local Linux preview
 
 - Replaced six workspaces and the animated canvas with Lighting, Cooling and Settings. Discovery is the only source of connected devices. Moved test hardware into the test suite.

@@ -4,7 +4,7 @@
 and leave. A canvas-first workflow is useful for composing effects but makes
 one color change unnecessarily expensive. A tile gallery repeats the same
 selection step. Use a persistent list and one work surface, with a small
-profile menu. Put channel choices behind an expander. Keep hardware writes
+profile menu. Show motherboard channels beside the board. Keep hardware writes
 explicit: the image previews edits immediately, Apply sends them.
 
 ## Audit of the first build
@@ -35,7 +35,7 @@ profile context), [G HUB](https://www.logitechg.com/innovation/g-hub.html)
 (controller and reading proximity) and [iCUE](https://www.corsair.com/us/en/s/icue)
 (restrained physical illumination). Inspected the Huntsman V3 Pro Mini
 product reference linked by OpenRazer: five rows, compact 60% deck, no
-function row. Research images and screenshots are not redistributed.
+function row. The only external photos used are the [two CC0 banner photographs](design-system.md#readme-photographs).
 
 ## Implementation sequence and checks
 
@@ -43,7 +43,7 @@ function row. Research images and screenshots are not redistributed.
    capability checks. No automatic writes or polling the USB bus.
 2. Replace the shell and workspace routes, restore the last selection and
    migrate preferences. Use Inter 13, graphite #141414 / #1c1c1c, input
-   #2b2b2b, one-pixel #333 dividers, #b4e870 for selection and action.
+   #2b2b2b, one-pixel #333 dividers, #90bbf3 for selection and action.
 3. Build the lighting surface and local assets. Exercise power, color,
    effect-specific parameters, synchronization and the no-device state.
 4. Integrate cooling and settings, profile files and hardware recovery.

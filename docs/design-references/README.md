@@ -1,6 +1,6 @@
 # Historical studio reference notes
 
-These notes document the previous editor. The [device-first design](../DESIGN_SPEC.md) supersedes its layout and interactions. Research images are excluded from the repository.
+These notes document the previous editor. The [device-first design](../DESIGN_SPEC.md) supersedes its layout and interactions. See [photo credits](../design-system.md#readme-photographs) for the two CC0 images in the README banner.
 
 Reviewed the three `lightsonpics.zip` concepts (device-explorer, lighting-studio, cooling-and-hub), physical keyboard and cooling photos, board, hub, mouse and memory examples. The keyboard's separated F clusters, stepped modifiers and legends matter at small sizes. Fans need a dark bearing and sculpted blades inside the illuminated rim. The hub concept correctly shows three outputs with one feedback source. Use the written horizontal navigation and left layer stack in place of the mockups' vertical navigation and bottom stack.
 

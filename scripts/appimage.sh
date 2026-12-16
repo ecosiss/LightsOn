@@ -9,8 +9,13 @@ trap 'rm -rf "$tmp"' EXIT
 root="$tmp/AppDir"
 runtime=${1:-$tmp/runtime}
 if [[ $# == 0 ]]; then
-  curl -fsSL -H 'Accept: application/octet-stream' \
-    https://api.github.com/repos/AppImage/type2-runtime/releases/assets/657374641 -o "$runtime"
+  # Shared CI runners can hit GitHub's anonymous API limit. Both routes
+  # must pass the pinned digest below, even if the continuous tag moves.
+  if ! curl -fsSL -H 'Accept: application/octet-stream' \
+    https://api.github.com/repos/AppImage/type2-runtime/releases/assets/657374641 -o "$runtime"; then
+    curl -fsSL --retry 2 \
+      https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o "$runtime"
+  fi
 fi
 printf '617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  %s\n' "$runtime" | sha256sum -c -
 install -Dm755 src-tauri/target/release/lights-on "$root/usr/bin/lights-on"
@@ -31,8 +36,10 @@ if [[ $# -ge 2 ]]; then
   cp -a "$2/usr/share/licenses/webkit2gtk-4.1" "$root/usr/share/licenses/"
 fi
 mksquashfs "$root" "$tmp/image" -noappend -all-root -no-progress -comp zstd -processors 4
-mkdir -p release
-image="release/Lights-On-$(node -p 'require("./package.json").version')-x86_64$suffix.AppImage"
+out=releases/linux-x86_64
+if [[ -n $suffix ]]; then out=release; fi
+mkdir -p "$out"
+image="$out/Lights-On-$(node -p 'require("./package.json").version')-x86_64$suffix.AppImage"
 cat "$runtime" "$tmp/image" > "$tmp/out"
 install -m755 "$tmp/out" "$image"
 sha256sum "$image"

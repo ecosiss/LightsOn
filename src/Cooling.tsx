@@ -3,11 +3,24 @@ import { invoke } from "@tauri-apps/api/core";
 import { Activity, Cpu, Fan, Thermometer } from "lucide-react";
 import { set, useApp, native, notify, type Sensor, type Sample } from "./store";
 import { DataTable, List } from "./controls";
+import { fanZone } from "./hardware/Viewer";
 
 const chip = (s: Sensor) => s.name.split(" · ")[0];
 const cpu = /^(coretemp|k10temp|k8temp|zenpower|cpu_thermal|cpu-thermal)$/i;
 const gpu = /^(amdgpu|nouveau|radeon|nvidia|i915|xe)$/i;
 const group = (s: Sensor) => s.id.split(":")[0];
+const channelName = (s: Sensor) => s.name.split(" · ").slice(1).join(" · ");
+// A tach signal identifies a channel, not a count of fans or a lighting zone.
+function showFan(s: Sensor) {
+  return (
+    s.unit === "RPM" &&
+    fanZone(channelName(s)) &&
+    !gpu.test(chip(s)) &&
+    !cpu.test(chip(s)) &&
+    ((s.value !== null && s.value > 0) ||
+      /^(case|chassis)[ _-]/i.test(channelName(s)))
+  );
+}
 function controller(s: Sensor) {
   const c = chip(s);
   return (cpu.test(c) ? "CPU · " : gpu.test(c) ? "GPU · " : "") + c;
@@ -37,9 +50,16 @@ function History({
     (s) => s.sensors.find((x) => x.id === selected.id)?.value ?? null,
   );
   const valid = values.filter((v): v is number => v !== null);
-  if (valid.length < 2) return null;
+  const rpm = selected.unit === "RPM";
+  if (valid.length < 2)
+    return rpm ? (
+      <div>
+        <strong>{selected.name}</strong>
+        <small>{reading(selected.value, selected)}</small>
+      </div>
+    ) : null;
   const hi = Math.ceil(Math.max(...valid) + 2),
-    lo = Math.floor(Math.min(...valid) - 2);
+    lo = Math.max(rpm ? 0 : -Infinity, Math.floor(Math.min(...valid) - 2));
   const path = values
     .map((v, i) =>
       v === null
@@ -55,13 +75,19 @@ function History({
       </div>
       <div className="plot">
         <div>
-          <small>{hi}°</small>
-          <small>{lo}°</small>
+          <small>
+            {hi}
+            {rpm ? " RPM" : "°"}
+          </small>
+          <small>
+            {lo}
+            {rpm ? " RPM" : "°"}
+          </small>
         </div>
         <svg
           viewBox="0 0 600 100"
           preserveAspectRatio="none"
-          aria-label="Temperature history"
+          aria-label={rpm ? "RPM history" : "Temperature history"}
         >
           <path
             d={path}
@@ -121,7 +147,9 @@ export function Cooling() {
   const rows = sensors.filter((s) => active === "all" || group(s) === active);
   const selected =
     rows.find((s) => s.id === focus) ??
-    rows.find((s) => s.unit === "°C" && s.value !== null);
+    (active !== "all" ? rows.find(showFan) : undefined) ??
+    rows.find((s) => s.unit === "°C" && s.value !== null) ??
+    rows.find((s) => s.unit === "RPM");
   if (!monitor || !sensors.length)
     return (
       <main className="empty">
@@ -180,7 +208,20 @@ export function Cooling() {
             </h1>
             <small>Monitoring only · {poll} s</small>
           </div>
-          {selected && <History samples={samples} selected={selected} />}
+          {selected &&
+            (selected.unit === "RPM" ? (
+              <div className="fan-detail">
+                {showFan(selected) && (
+                  <img
+                    src="/hardware/fan.webp"
+                    alt="Fan channel · category view"
+                  />
+                )}
+                <History samples={samples} selected={selected} />
+              </div>
+            ) : (
+              <History samples={samples} selected={selected} />
+            ))}
           <DataTable
             headers={["Channel", "Controller", "Current", "Minimum", "Maximum"]}
           >
@@ -188,21 +229,14 @@ export function Cooling() {
               const values = samples.flatMap(
                 (x) => x.sensors.find((y) => y.id === s.id)?.value ?? [],
               );
-              const label = s.name.split(" · ").slice(1).join(" · ");
+              const label = channelName(s);
               return (
                 <tr key={s.id} aria-selected={s === selected}>
                   <td>
-                    {s.unit === "°C" ? (
-                      <button onClick={() => focusOn(s.id)}>
-                        <Thermometer />
-                        {label}
-                      </button>
-                    ) : (
-                      <span>
-                        <Fan />
-                        {label}
-                      </span>
-                    )}
+                    <button onClick={() => focusOn(s.id)}>
+                      {s.unit === "°C" ? <Thermometer /> : <Fan />}
+                      {label}
+                    </button>
                   </td>
                   <td>{controller(s)}</td>
                   <td>{reading(s.value, s)}</td>

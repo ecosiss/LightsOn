@@ -166,7 +166,7 @@ export function makeLayer(
           : effect === "Temperature"
             ? ["#399dff", "#ff3b18"]
             : effect === "Static" || effect === "Breathing"
-              ? ["#55d94a"]
+              ? ["#56baff"]
               : [...spectrum],
     targets,
     leds: {},

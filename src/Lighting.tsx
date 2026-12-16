@@ -65,6 +65,7 @@ export function Lighting() {
     profile.layers.some(
       (l) => l.show && (!l.targets.length || l.targets.includes(d.id)),
     );
+  const boardZones = zones && d.kind === "board";
   const canOff = d.effects.some((e) => e.name === "Lights off");
   return (
     <div className="workspace">
@@ -114,8 +115,40 @@ export function Lighting() {
               />
             )}
           </div>
-          <div className="product">
-            <Viewer device={d} choice={c} master={master} />
+          <div className={`product${boardZones ? " with-zones" : ""}`}>
+            <Viewer
+              device={d}
+              choice={sync ? { ...c, zone: null } : c}
+              master={master}
+            />
+            {boardZones && (
+              <section className="zone-list" aria-label="Lighting channels">
+                <h2>Lighting channels</h2>
+                {["All channels", ...d.zones.map((z) => z.name)].map(
+                  (name, i) => {
+                    const zone = i === 0 ? null : i - 1;
+                    return (
+                      <button
+                        key={i}
+                        disabled={!!busy || !master}
+                        aria-pressed={c.zone === zone}
+                        onClick={() => edit(d, { zone })}
+                        title={name}
+                      >
+                        <span>{name}</span>
+                        {c.zone === zone && <Check />}
+                      </button>
+                    );
+                  },
+                )}
+                {c.zone !== null && (
+                  <small>
+                    Other channels use the last OpenRGB colors, which may be
+                    black.
+                  </small>
+                )}
+              </section>
+            )}
           </div>
         </div>
         <section className="editor">
@@ -175,13 +208,13 @@ export function Lighting() {
                       : " · All zones"}
                   </small>
                 )}
-                {(zones || legacy) && (
+                {((zones && !boardZones) || legacy) && (
                   <details>
                     <summary>
                       <ChevronRight />
                       Advanced
                     </summary>
-                    {zones && (
+                    {zones && !boardZones && (
                       <>
                         <label className="pair">
                           Channel

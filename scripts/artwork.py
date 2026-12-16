@@ -144,23 +144,6 @@ def memory():
         polygon([(594,207),(603,207),(654,329),(645,329)],85)
     save("memory")
 
-def header():
-    paint((990,420))
-    plate((0,0,990,420),27,[50,22,32,26],3)
-    for i in range(12):
-        pen.line([(0,100+11*i),(86+8*i,100+11*i),(150+8*i,50+11*i),(620+15*i,50+11*i),(990,220+10*i)],gray(48),3)
-    plate((124,69,742,280),12,[87,20,11,9],9)
-    for i,s in enumerate(["+5V","D","","G"]):
-        x=239+i*170
-        if not s: continue
-        plate((x-34,154,68,88),5,[116,63,42,12])
-        pen.rectangle((x-24,162,x+22,208),fill="#c4a76d",outline="#f6da91",width=5)
-        pen.text((x,297),s,anchor="mm",font=ImageFont.truetype("DejaVuSans.ttf",38),fill=gray(166))
-    pen.rounded_rectangle((148,78,842,96),7,gray(108))
-    glow.rounded_rectangle((148,78,842,96),7,255)
-    save("header")
-
 keyboard(True)
 keyboard(False)
 memory()
-header()

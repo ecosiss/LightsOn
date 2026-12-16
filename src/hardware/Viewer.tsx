@@ -1,12 +1,4 @@
-import {
-  CircuitBoard,
-  Cpu,
-  Headphones,
-  Mouse,
-  Fan,
-  Monitor,
-  Lightbulb,
-} from "lucide-react";
+import { Cpu, Headphones, Mouse, Fan, Monitor, Lightbulb } from "lucide-react";
 import type { Light, Choice, Kind } from "../model";
 
 // These are original illustrations. Only the matched US layout gets the Mini.
@@ -16,7 +8,17 @@ const registry: Record<string, string> = {
 const categories: Partial<Record<Kind, string>> = {
   keyboard: "keyboard",
   memory: "memory",
+  board: "motherboard",
 };
+
+// A lighting header can drive strips, fans or nothing. Only show a fan
+// in Lighting for a provider's explicitly identified fan zone.
+export function fanZone(label: string) {
+  return /^(?:(?:case|chassis|front|rear|top|bottom|intake|exhaust|rgb|argb)[ _-]+)*fan(?:[ _-]*#?\d+)?(?:[ _-]+(?:rgb|argb|leds?))?$/i.test(
+    label.trim(),
+  );
+}
+
 export function Viewer({
   device: d,
   choice,
@@ -27,12 +29,20 @@ export function Viewer({
   master?: boolean;
 }) {
   const exact = registry[`${d.provider}:${d.product}`];
+  const zone =
+    choice?.zone != null && choice.effect === "Static" && choice.enabled
+      ? d.zones[choice.zone]
+      : d.zones.length === 1
+        ? d.zones[0]
+        : undefined;
+  const isFan =
+    (d.kind === "board" || d.kind === "cooler" || d.kind === "hub") &&
+    zone &&
+    zone.count > 0 &&
+    fanZone(zone.name);
   const art =
     exact ??
-    (d.kind === "board" &&
-    d.zones.some((z) => /addressable rgb header/i.test(z.name))
-      ? "header"
-      : categories[d.kind]);
+    (isFan && (choice || d.kind !== "board") ? "fan" : categories[d.kind]);
   const cap = d.effects.find((e) => e.name === choice?.effect);
   const paint = cap?.color
     ? choice?.color
@@ -48,7 +58,6 @@ export function Viewer({
       (
         {
           mouse: Mouse,
-          board: CircuitBoard,
           headset: Headphones,
           gpu: Cpu,
           cooler: Fan,

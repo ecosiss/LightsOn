@@ -3,6 +3,7 @@ dist/
 target/
 src-tauri/gen/
 release/
+releases/linux-x86_64/
 test-results/
 *.log
 *.pkg.tar.zst

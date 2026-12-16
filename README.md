@@ -1,94 +1,99 @@
-# <img src="public/mark.svg" width="32" height="32" alt=""> Lights On
+![Lights On logo beside a photo of an RGB case fan and a backlit keyboard](docs/images/lights-on.webp)
 
-Lights On is a Linux desktop app for setting RGB and ARGB lighting, saving device profiles, and checking temperatures and fan speeds. It runs locally as your desktop user. No account or internet connection is needed to control your hardware.
+Lights On lets you control RGB and ARGB lighting on Linux. Match your keyboard to your RAM, change the color of your case fans, or check how fast they're spinning. Your profiles stay on your computer.
 
-**0.2.0-alpha.1** · Linux x86_64 · [MIT license](LICENSE)
+[Install](#installation) · [Linux builds](releases/) · [Supported hardware](docs/compatibility.md) · [Build from source](#build-from-source)
 
-[Installation](docs/installation.md) · [Hardware compatibility](docs/compatibility.md) · [Troubleshooting](docs/troubleshooting.md) · [Build from source](#development) · [Contributing](CONTRIBUTING.md)
+![Lights On with a motherboard selected, three addressable RGB headers and the color picker open](docs/images/lighting.webp)
 
-## Quick start
+## Installation
 
-1. [Run a Linux build](docs/installation.md) or [build from source](#development). Lights On opens on your last connected device when available.
-2. If the list is empty, open **Settings → Hardware providers**. For an installed OpenRGB, choose **Start local server** or enable its SDK in OpenRGB. Press **F5** to refresh.
-3. In **Lighting**, select a device. Choose **Static** if the effect says **Lights off**, then pick a color and adjust brightness. The image previews your edits locally.
-4. Choose **Apply** to send the settings and save the profile. To share an effect, enable **Sync All**, review any excluded devices, then choose **Apply to all**.
+**[.AppImage](#appimage) &nbsp; | &nbsp; [Arch / AUR](#arch-and-cachyos) &nbsp; | &nbsp; [Debian (.deb)](#debian) &nbsp; | &nbsp; [Ubuntu](#ubuntu) &nbsp; | &nbsp; [Fedora (.rpm)](#fedora)**
 
-**Ctrl+S** saves a profile without sending anything to hardware. The global power switch takes effect immediately. Use the profile menu to duplicate, rename, import or export profiles, including version-one files. Optional startup, schedule and application rules select a profile locally.
+For the AppImage, DEB or RPM, open the [Linux builds](https://github.com/ecosiss/lightson---oc-chat/actions/workflows/linux.yml?query=branch%3Amain+status%3Asuccess) while signed in to GitHub. Select a successful run and download **Artifacts → linux-x86_64**. Extract the ZIP and open a terminal in that folder. If the download has expired, [build from source](#build-from-source).
 
-## What works with my hardware?
+### AppImage
 
-| Connection | What Lights On can do | What you need |
-| --- | --- | --- |
-| [OpenRGB](https://openrgb.org/) | Set colors and supported effects on eligible devices. For a multichannel Direct controller, use **Static → Advanced → Channel**. | A local SDK server that supports protocol v3 at `127.0.0.1:6742`. |
-| [OpenRazer](https://openrazer.github.io/) | Control supported effects on the Huntsman V3 Pro Mini (`1532:02b0`). | A running OpenRazer user daemon and the matching device. |
-| Linux `hwmon` | View temperatures, fan RPM, and recent readings in **Cooling**. | A kernel driver exposing readable sensor channels. |
-
-**Cooling is read-only.** Firmware retains control of fans and pumps. A SATA-powered hub needs a separate data connection. If a splitter exposes one RPM signal, Lights On displays one reading for the group.
-
-Press **Ctrl+1**, **Ctrl+2** or **Ctrl+3** for Lighting, Cooling or Settings. **Settings → Diagnostics** shows the effects reported for each connected device and can export anonymous counts.
-
-## Development
-
-The frontend uses React, TypeScript and Vite. Tauri 2 runs the desktop window and Rust hardware providers. See the [architecture guide](docs/architecture/README.md) for the discovery and apply flow.
-
-Use Node.js 24 or newer, npm, current stable Rust with `rustfmt` and `clippy`, a C/C++ toolchain, pkg-config and [Tauri's Linux prerequisites](https://v2.tauri.app/start/prerequisites/). The native build needs WebKitGTK **4.1**, GTK 3, Ayatana AppIndicator and D-Bus development files. Examples for the build host:
+Run Lights On without installing it. The AppImage uses your system's WebKitGTK 4.1, GTK 3 and Ayatana AppIndicator.
 
 ```sh
-# Arch / CachyOS
-sudo pacman -S --needed base-devel webkit2gtk-4.1 gtk3 libayatana-appindicator dbus librsvg openssl patchelf
-
-# Debian / Ubuntu with WebKitGTK 4.1
-sudo apt install build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev libdbus-1-dev librsvg2-dev libssl-dev patchelf
-
-# Fedora (package availability varies by release)
-sudo dnf install gcc gcc-c++ make pkgconf-pkg-config webkit2gtk4.1-devel gtk3-devel libayatana-appindicator-gtk3-devel dbus-devel librsvg2-devel openssl-devel patchelf
+chmod +x Lights-On-*-x86_64.AppImage
+./Lights-On-*-x86_64.AppImage
 ```
 
-Clone the repository if you do not already have a checkout:
+### Arch and CachyOS
+
+Lights On isn't on the AUR yet. To build a local package, install the [Arch build dependencies](docs/installation.md#build-dependencies), Node.js 24 or newer, npm, Git and stable Rust. Run these commands as your regular user:
 
 ```sh
-git clone https://github.com/Vlxlxy/lightson---oc-chat.git
+git clone https://github.com/ecosiss/lightson---oc-chat.git
 cd lightson---oc-chat
+npm ci
+npm run tauri -- build --no-bundle
+bash scripts/arch.sh
+sudo pacman -U ./releases/linux-x86_64/lights-on-*.pkg.tar.zst
 ```
 
-From the repository root, start the desktop app:
+### Debian
 
 ```sh
+sudo apt update
+sudo apt install ./Lights-On-*-amd64.deb
+```
+
+### Ubuntu
+
+Ubuntu uses the same `.deb` package as Debian. The `./` tells APT to install the file you downloaded.
+
+```sh
+sudo apt update
+sudo apt install ./Lights-On-*-amd64.deb
+```
+
+### Fedora
+
+```sh
+sudo dnf install ./Lights-On-*-x86_64.rpm
+```
+
+After installing a package, open **Lights On** from your applications menu or run `lights-on` in a terminal. See the [installation guide](docs/installation.md) for checksums, dependencies and removal.
+
+## Set your first color
+
+1. For devices that use [OpenRGB](https://openrgb.org/), install it and choose **Settings → OpenRGB → Start local server**. If OpenRGB is already running, enable its SDK server on `127.0.0.1:6742` and press **F5** in Lights On.
+2. In **Lighting**, select a device and choose **Static**. Pick a color or paste a hex value. For case lights, select the motherboard and the header they're plugged into.
+3. Click **Apply** to send the color and save your profile. To match several devices, turn on **Sync All** and click **Apply to all**.
+
+![Preview of blue keyboard lighting before applying the color](docs/images/keyboard.webp)
+
+Press **Ctrl+S** to save a profile without changing the lights. The power switch in the title bar takes effect immediately.
+
+## Check fan speeds
+
+In **Cooling**, select a controller and click a channel to see its recent readings. If several fans share one RPM signal, you'll see one reading for the group. Lights On monitors fan speed without changing it.
+
+![A fan channel in Cooling with its RPM history and the controller’s current readings](docs/images/cooling.webp)
+
+## Why is a device missing?
+
+Check **Settings → Hardware providers** to see which services are running. The Razer Huntsman V3 Pro Mini uses the [OpenRazer](https://openrazer.github.io/) user daemon. **Settings → Diagnostics** lists the effects each connected device reports.
+
+If your motherboard appears but the case fans don't, check the wiring. A SATA cable supplies power. Fans connected to an ARGB splitter usually share the motherboard header, so select that header in Lighting. See [troubleshooting](docs/troubleshooting.md) for permissions and detection issues.
+
+## Build from source
+
+Install [the Linux build dependencies](docs/installation.md#build-dependencies), Node.js 24 or newer and stable Rust. Then run:
+
+```sh
+git clone https://github.com/ecosiss/lightson---oc-chat.git
+cd lightson---oc-chat
 npm ci
 npm run tauri -- dev
 ```
 
-After closing development mode, build and run the optimized executable:
+To run the optimized app after closing the development window:
 
 ```sh
 npm run tauri -- build --no-bundle
 ./src-tauri/target/release/lights-on
 ```
-
-See [packaging](docs/installation.md#packaging) for Arch, DEB, RPM and AppImage builds.
-
-### Testing without hardware
-
-After `npm ci`, run the frontend checks below. Playwright starts its own server, so close any running development server first.
-
-```sh
-npm run lint
-npm test
-npx playwright install --only-shell chromium
-npm run test:ui
-npm run build
-```
-
-`npm run dev` opens a browser-only development server at `http://127.0.0.1:1420`. An empty device list is expected. Test providers run only in automated tests. [Contributing](CONTRIBUTING.md) lists the Rust formatting, Clippy and protocol checks.
-
-### Working with Codex
-
-Grant the Codex GitHub connection access to `Vlxlxy/lightson---oc-chat` and select this repository when creating an environment. Start with [AGENTS.md](AGENTS.md) for project conventions, build commands and hardware constraints. Use a topic branch from `main` and open a pull request for review.
-
-## Status and next work
-
-Both lighting adapters are experimental. A successful request confirms that the command was sent; it cannot verify the physical LEDs. Devices without matching product artwork use a category view. See [local test results](docs/qa.md) for what has been checked.
-
-Priorities: verify light output and disconnect recovery on individual hardware revisions, qualify package installation on clean distributions, expand documented model coverage, and measure idle use on additional desktops. Physical cooling awaits a verified autonomous fail-safe.
-
-[Design](docs/DESIGN_SPEC.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Third-party notices](packaging/NOTICE.txt)

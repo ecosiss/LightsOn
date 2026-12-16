@@ -1,17 +1,17 @@
 # Linux installation
 
-The alpha targets x86_64. This repository contains build instructions; a GitHub release is not implied. Local builds depend on the build host's libc and other system libraries. Use a build produced for your distribution, or build from source.
+The alpha targets x86_64. Find [available builds](../releases/) or [compile the app](../README.md#build-from-source). Local builds depend on the build host's libc and other system libraries.
 
 ## Standalone
 
 The standard AppImage needs GTK 3, WebKitGTK 4.1 and Ayatana AppIndicator. Install them through the distribution package manager. FUSE must be available, or use `--appimage-extract-and-run` where supported. No desktop files are needed for a standalone run.
 
 ```sh
-chmod +x Lights-On-0.2.0-alpha.1-x86_64.AppImage
-./Lights-On-0.2.0-alpha.1-x86_64.AppImage
+chmod +x Lights-On-0.2.0-alpha.2-x86_64.AppImage
+./Lights-On-0.2.0-alpha.2-x86_64.AppImage
 ```
 
-The separate **arch-local** test image includes a matching Arch WebKit runtime for the development machine. It prefers installed WebKit and otherwise uses bubblewrap and user namespaces to provide helper paths in a private mount namespace. This build is for local testing, not redistribution. Its filename in Downloads may be shortened to `Lights-On-0.2.0-alpha.1.AppImage`. Remove a standalone image by quitting the application and deleting the file.
+The separate **arch-local** test image includes a matching Arch WebKit runtime for the development machine. It prefers installed WebKit and otherwise uses bubblewrap and user namespaces to provide helper paths in a private mount namespace. This build is for local testing, not redistribution. Its filename in Downloads may be shortened to `Lights-On-0.2.0-alpha.2.AppImage`. Remove a standalone image by quitting the application and deleting the file.
 
 ## Package installation
 
@@ -37,9 +37,26 @@ Disable Launch on startup in Settings before uninstalling. Quit via tray if enab
 
 Run the GUI without root. Linux monitoring reads what the kernel already grants. OpenRGB owns hardware access. Follow [OpenRGB's udev instructions](https://openrgb.org/udev.html) for your specific model, usually supplied by the distribution's OpenRGB package. Do not grant blanket USB access. Enable the SDK on localhost only. No additional Lights On device rules or privileged services are needed. Startup and tray operation are optional; polling stops at exit.
 
-## Packaging
-
 OpenRazer is optional. Only install the [distribution packages](https://openrazer.github.io/) and matching kernel headers/modules for a supported device. Start its user daemon and use Refresh devices. The application links to libdbus on Linux even if no daemon is running.
+
+## Build dependencies
+
+Use Node.js 24 or newer, npm and stable Rust with `rustfmt` and `clippy`. Install [Tauri's Linux prerequisites](https://v2.tauri.app/start/prerequisites/) with the command for your distribution.
+
+```sh
+# Arch / CachyOS
+sudo pacman -S --needed base-devel webkit2gtk-4.1 gtk3 libayatana-appindicator dbus librsvg openssl patchelf
+
+# Debian / Ubuntu with WebKitGTK 4.1
+sudo apt install build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev libdbus-1-dev librsvg2-dev libssl-dev patchelf
+
+# Fedora (package availability varies by release)
+sudo dnf install gcc gcc-c++ make pkgconf-pkg-config webkit2gtk4.1-devel gtk3-devel libayatana-appindicator-gtk3-devel dbus-devel librsvg2-devel openssl-devel patchelf
+```
+
+Follow the [source build steps](../README.md#build-from-source) to launch the desktop window. The [test suite](../CONTRIBUTING.md) runs without physical devices.
+
+## Packaging
 
 After `npm ci`, from a clean, committed Git checkout, run:
 
@@ -50,6 +67,7 @@ bash scripts/appimage.sh
 # On Arch with makepkg, fakeroot and zstd:
 bash scripts/arch.sh
 bash scripts/release.sh
+bash releases/linux-x86_64/install.sh --check
 ```
 
-The image script requires curl, squashfs-tools, and the pinned SHA-256-checked x86_64 Type 2 runtime (or pass a local copy as argument one). The Arch script creates a local binary archive, populated PKGBUILD and package, without installing dependencies. Use a clean `release/` for each version. Do not publish arch-local builds. Inspect package metadata, third-party notices and test on the target OS before publishing. GitHub Actions creates draft artifacts for matching `v` tags. AUR and Windows packages are future work. Flatpak would need review of host sensor visibility, SDK networking, autostart and tray portals; unrestricted host access is not an acceptable default.
+The image script requires curl, squashfs-tools, and the pinned SHA-256-checked x86_64 Type 2 runtime (or pass a local copy as argument one). The optional Arch script creates a local binary archive, populated PKGBUILD and package, without installing dependencies. Use an empty `releases/linux-x86_64/` for each version. The separate arch-local build stays in `release/` and must not be published. Inspect package metadata and third-party notices, then test on the target OS before publishing. GitHub Actions prepares a draft release for matching `v` tags.

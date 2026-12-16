@@ -1,6 +1,6 @@
 # Contributing
 
-Read [AGENTS.md](AGENTS.md) and [the architecture](docs/architecture/README.md). Start a topic branch from the shared `main` branch. Install the prerequisites in [README](README.md), then run from the project root:
+Read [AGENTS.md](AGENTS.md) and [the architecture](docs/architecture/README.md). Start a topic branch from the shared `main` branch. Install the [build dependencies](docs/installation.md#build-dependencies), then run from the project root:
 
 ```sh
 npm ci
