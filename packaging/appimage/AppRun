@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+root=${APPDIR:-$(dirname "$(readlink -f "$0")")}
+bin="$root/usr/bin/lights-on"
+lib="$root/usr/lib"
+# Prefer up-to-date system WebKit when available.
+if [ -x /usr/lib/webkit2gtk-4.1/WebKitNetworkProcess ] || [ ! -d "$lib/webkit2gtk-4.1" ]; then
+    exec "$bin" "$@"
+fi
+# Arch's WebKit helpers have a compiled-in absolute path. Create that path
+# inside a private mount namespace only. No changes to the host /usr/lib.
+exec bwrap --dev-bind / / --overlay-src /usr/lib --tmp-overlay /usr/lib \
+    --ro-bind "$lib/webkit2gtk-4.1" /usr/lib/webkit2gtk-4.1 \
+    --setenv LD_LIBRARY_PATH "$lib" "$bin" "$@"

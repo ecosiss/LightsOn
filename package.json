@@ -1,0 +1,35 @@
+{
+  "name": "lights-on",
+  "private": true,
+  "version": "0.1.0-alpha.1",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run tests/engine.test.ts",
+    "test:ui": "playwright test",
+    "tauri": "tauri",
+    "format": "prettier --write src tests",
+    "lint": "tsc --noEmit --noUnusedLocals --noUnusedParameters && prettier --check src tests"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@tauri-apps/api": "^2",
+    "lucide-react": "^1",
+    "react": "^19",
+    "react-dom": "^19",
+    "zod": "^4",
+    "zustand": "^5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1",
+    "@tauri-apps/cli": "^2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "prettier": "^3",
+    "typescript": "^6",
+    "vite": "^8",
+    "vitest": "^4"
+  }
+}

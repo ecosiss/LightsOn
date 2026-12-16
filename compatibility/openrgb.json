@@ -1,0 +1,11 @@
+[
+  ["Corsair","Commander Core","Controller","Experimental","Direct","No fan control or topology inferred."],
+  ["Corsair","Hydro Series H100i v2 AIO","Cooler","Experimental","Direct","Lighting only. No pump control."],
+  ["Corsair","K55 RGB Pro XT","Keyboard","Experimental","Direct","SDK LED order, no verified key layout."],
+  ["Corsair","K65 Mini","Keyboard","Experimental","Direct","SDK LED order, no verified key layout."],
+  ["Corsair","Vengeance","Memory","Unsupported","No Direct","OpenRGB lists no Direct mode for this entry."],
+  ["HyperX","Alloy Elite 2","Keyboard","Experimental","Direct","SDK LED order, no verified key layout."],
+  ["HyperX","Alloy Origins Core","Keyboard","Experimental","Direct","SDK LED order, no verified key layout."],
+  ["Cooler Master","GD160 ARGB Gaming Desk","Lighting","Experimental","Direct","No verified spatial layout."],
+  ["A4Tech","Bloody B820R","Keyboard","Experimental","Direct","ANSI variant only."]
+]

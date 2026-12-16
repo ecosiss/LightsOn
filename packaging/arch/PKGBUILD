@@ -1,0 +1,19 @@
+# Binary staging recipe. scripts/arch.sh fills the version and archive checksum.
+pkgname=lights-on
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Desktop RGB lighting studio and read-only hardware monitor'
+arch=('x86_64')
+license=('MIT')
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator')
+optdepends=('openrgb: optional local RGB SDK server')
+options=('!strip' '!debug')
+source=("lights-on-$pkgver-x86_64.tar.gz")
+sha256sums=('@SHA256@')
+
+package() {
+  install -Dm755 lights-on "$pkgdir/usr/bin/lights-on"
+  install -Dm644 lights-on.desktop "$pkgdir/usr/share/applications/lights-on.desktop"
+  install -Dm644 icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/lights-on.png"
+  install -Dm644 NOTICE.txt "$pkgdir/usr/share/licenses/lights-on/NOTICE.txt"
+}

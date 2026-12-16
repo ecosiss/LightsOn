@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Lights On
+Comment=Edit lighting and monitor hardware
+Exec=lights-on
+Icon=lights-on
+Type=Application
+Categories=Utility;HardwareSettings;
+Terminal=false
+StartupWMClass=lights-on

@@ -1,0 +1,27 @@
+{
+  "$schema":"https://schema.tauri.app/config/2",
+  "productName":"Lights On",
+  "version":"0.1.0-alpha.1",
+  "identifier":"org.lightson.studio",
+  "build":{
+    "beforeDevCommand":"npm run dev",
+    "devUrl":"http://127.0.0.1:1420",
+    "beforeBuildCommand":"npm run build",
+    "frontendDist":"../dist"
+  },
+  "app":{
+    "windows":[{"label":"main","title":"Lights On","width":1400,"height":860,"minWidth":960,"minHeight":600,"decorations":false,"center":true}],
+    "security":{
+      "csp":"default-src 'self'; connect-src ipc: http://ipc.localhost 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-src 'none'"
+    }
+  },
+  "bundle":{
+    "active":true,"targets":["deb","rpm","appimage"],
+    "category":"Utility",
+    "icon":["icons/32x32.png","icons/128x128.png","icons/128x128@2x.png","icons/icon.png"],
+    "linux":{
+      "deb":{"files":{"/usr/share/doc/lights-on/copyright":"../packaging/NOTICE.txt"}},
+      "rpm":{"files":{"/usr/share/licenses/lights-on/NOTICE.txt":"../packaging/NOTICE.txt"}}
+    }
+  }
+}
