@@ -1,0 +1,46 @@
+name: Linux installation checks
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Successful Linux build on main (run ID, or leave blank for the latest)
+        required: false
+  push:
+    paths:
+      - .github/workflows/distributions.yml
+      - tests/packages/**
+      - packaging/aur/**
+permissions:
+  contents: read
+  actions: read
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:24.04', 'ubuntu:26.04', 'debian:13', 'fedora:43', 'fedora:44', 'archlinux:base', 'opensuse/tumbleweed:latest']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download and verify a successful main build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          id=${RUN:-$(gh run list -w linux.yml -b main -e push -s success -L 1 --json databaseId --jq '.[0].databaseId')}
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh run view "$id" --json workflowName,conclusion,event,headBranch,headSha,url |
+            jq -e 'select(.workflowName == "Linux" and .headBranch == "main" and .event == "push" and .conclusion == "success")'
+          gh run download "$id" -n linux-x86_64 -D packages
+          cd packages
+          sha256sum -c SHA256SUMS
+      - name: Install native package and launch both formats
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool python3-pil
+          bash tests/packages/distro.sh "$IMAGE"

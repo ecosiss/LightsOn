@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Run on a disposable x86_64 Linux runner with Docker and a verified packages/ folder.
+set -euo pipefail
+image=${1:?distribution image required}
+mkdir -p /tmp/.X11-unix
+box=$(docker run -d --shm-size=1g -v /tmp/.X11-unix:/tmp/.X11-unix:ro "$image" sleep infinity)
+trap 'docker rm -f "$box" >/dev/null' EXIT
+docker cp packages "$box:/packages"
+docker cp packaging/aur "$box:/recipe"
+docker exec -i "$box" bash -seu <<'INSTALL'
+cd /packages
+. /etc/os-release
+echo "$PRETTY_NAME"
+case "$ID" in
+  ubuntu|debian)
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get -o Acquire::Retries=3 update
+    apt-get -y --no-install-recommends install ./*.deb dbus-daemon fonts-dejavu-core
+    ;;
+  fedora)
+    dnf -y install ./*.rpm dbus-daemon dejavu-sans-fonts
+    ;;
+  opensuse-tumbleweed)
+    zypper --non-interactive install --allow-unsigned-rpm --no-recommends ./*.rpm dbus-1 dejavu-fonts
+    ;;
+  arch)
+    pacman -Syu --noconfirm --needed base-devel rust nodejs npm webkit2gtk-4.1 libayatana-appindicator ttf-dejavu
+    useradd -m builder
+    chown -R builder /recipe
+    cd /recipe
+    runuser -u builder -- env CARGO_BUILD_JOBS=3 makepkg --clean
+    pacman -U --noconfirm ./lights-on-[0-9]*.pkg.tar.zst
+    ;;
+  *) exit 1 ;;
+esac
+echo 'tester:x:1875:1875::/tmp/profile:/bin/sh' >> /etc/passwd
+mkdir -p /tmp/profile
+chown 1875:1875 /tmp/profile
+dbus-uuidgen --ensure
+chmod +x /packages/*.AppImage
+test -x /usr/bin/lights-on
+grep -l 'Exec=.*lights-on' /usr/share/applications/*.desktop
+ldd /usr/bin/lights-on
+INSTALL
+
+# Use only the runner's private X server. No host session, devices or network.
+docker network disconnect bridge "$box"
+export DISPLAY=:97
+Xvfb "$DISPLAY" -screen 0 1280x800x24 -nolisten tcp -ac &
+xpid=$!
+trap 'kill "$xpid"; docker rm -f "$box" >/dev/null' EXIT
+for format in native AppImage; do
+  echo "Testing $format on $image"
+  # Docker's default seccomp policy disallows WebKit's nested user namespace.
+  # This test-only override stays inside the disconnected, disposable container.
+  docker exec --user 1875:1875 -e DISPLAY -e HOME=/tmp/profile -e GDK_BACKEND=x11 \
+    -e WEBKIT_DISABLE_DMABUF_RENDERER=1 -e WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 \
+    "$box" dbus-run-session -- bash -ec '
+      if [[ "$1" == native ]]; then exec /usr/bin/lights-on; fi
+      exec /packages/*.AppImage --appimage-extract-and-run
+    ' _ "$format" &
+  client=$!
+  /usr/bin/python3 tests/packages/window.py
+  docker restart -t 1 "$box" >/dev/null
+  wait "$client" || true
+done

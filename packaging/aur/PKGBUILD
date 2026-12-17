@@ -1,0 +1,43 @@
+# Maintainer: ecosiss <https://github.com/ecosiss/LightsOn/issues>
+pkgname=lights-on
+pkgver=0.2.0alpha2
+pkgrel=1
+pkgdesc='RGB and ARGB lighting controls with read-only temperature and fan monitoring'
+arch=('x86_64')
+url='https://github.com/ecosiss/LightsOn'
+license=('MIT')
+depends=('cairo' 'dbus' 'gdk-pixbuf2' 'glib2' 'glibc' 'gtk3' 'libayatana-appindicator'
+         'libgcc' 'libsoup3' 'webkit2gtk-4.1')
+makedepends=('cargo' 'nodejs>=24' 'npm')
+optdepends=('openrgb: local SDK server for RGB and ARGB devices'
+            'openrazer-daemon: lighting on supported Razer keyboards')
+# Pin the reviewed alpha, not the moving main branch.
+_commit=c95e7e5e58b9fa400db90243395af75ce7b9ab17
+source=("$pkgname-$pkgver.tar.gz::$url/archive/$_commit.tar.gz")
+sha256sums=('a5217125c8b6b744cd8d9988b6421396872002d018736475392ed16da2317f15')
+
+prepare() {
+  cd "LightsOn-$_commit"
+  npm ci --ignore-scripts --no-audit --no-fund
+  cargo fetch --manifest-path src-tauri/Cargo.toml --locked --target x86_64-unknown-linux-gnu
+}
+
+build() {
+  cd "LightsOn-$_commit"
+  npm run build
+  cargo build --manifest-path src-tauri/Cargo.toml --frozen --release --features tauri/custom-protocol
+}
+
+check() {
+  cd "LightsOn-$_commit"
+  npm test
+  cargo test --manifest-path src-tauri/Cargo.toml --frozen --release --features tauri/custom-protocol
+}
+
+package() {
+  cd "LightsOn-$_commit"
+  install -Dm755 src-tauri/target/release/lights-on "$pkgdir/usr/bin/lights-on"
+  install -Dm644 packaging/lights-on.desktop "$pkgdir/usr/share/applications/lights-on.desktop"
+  install -Dm644 src-tauri/icons/icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/lights-on.png"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE packaging/NOTICE.txt
+}

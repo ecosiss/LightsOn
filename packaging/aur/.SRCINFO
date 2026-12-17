@@ -1,0 +1,26 @@
+pkgbase = lights-on
+	pkgdesc = RGB and ARGB lighting controls with read-only temperature and fan monitoring
+	pkgver = 0.2.0alpha2
+	pkgrel = 1
+	url = https://github.com/ecosiss/LightsOn
+	arch = x86_64
+	license = MIT
+	makedepends = cargo
+	makedepends = nodejs>=24
+	makedepends = npm
+	depends = cairo
+	depends = dbus
+	depends = gdk-pixbuf2
+	depends = glib2
+	depends = glibc
+	depends = gtk3
+	depends = libayatana-appindicator
+	depends = libgcc
+	depends = libsoup3
+	depends = webkit2gtk-4.1
+	optdepends = openrgb: local SDK server for RGB and ARGB devices
+	optdepends = openrazer-daemon: lighting on supported Razer keyboards
+	source = lights-on-0.2.0alpha2.tar.gz::https://github.com/ecosiss/LightsOn/archive/c95e7e5e58b9fa400db90243395af75ce7b9ab17.tar.gz
+	sha256sums = a5217125c8b6b744cd8d9988b6421396872002d018736475392ed16da2317f15
+
+pkgname = lights-on
