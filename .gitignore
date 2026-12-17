@@ -4,6 +4,9 @@ target/
 src-tauri/gen/
 release/
 releases/linux-x86_64/
+packaging/aur/src/
+packaging/aur/pkg/
+arch-package/
 test-results/
 *.log
 *.pkg.tar.zst

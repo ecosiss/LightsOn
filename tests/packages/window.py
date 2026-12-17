@@ -12,6 +12,8 @@ def wait_for_frame(accept):
         if accept(frame):
             return frame
         time.sleep(0.4)
+    print("Most frequent colors:", sorted(frame.getcolors(frame.width * frame.height), reverse=True)[:8])
+    subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "Lights On", "getwindowgeometry"])
     raise RuntimeError("The expected Lights On view did not render")
 
 

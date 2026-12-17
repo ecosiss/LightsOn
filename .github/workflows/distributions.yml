@@ -44,3 +44,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xdotool python3-pil
           bash tests/packages/distro.sh "$IMAGE"
+      - name: Save the package tested on Arch
+        if: matrix.image == 'archlinux:base'
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-x86_64
+          path: arch-package/
+          if-no-files-found: error

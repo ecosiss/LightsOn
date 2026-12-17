@@ -30,12 +30,16 @@ case "$ID" in
     cd /recipe
     runuser -u builder -- env CARGO_BUILD_JOBS=3 makepkg --clean
     pacman -U --noconfirm ./lights-on-[0-9]*.pkg.tar.zst
+    mkdir /arch-package
+    cp ./lights-on-[0-9]*.pkg.tar.zst /arch-package/
+    cd /arch-package
+    sha256sum *.pkg.tar.zst > SHA256SUMS
     ;;
   *) exit 1 ;;
 esac
 echo 'tester:x:1875:1875::/tmp/profile:/bin/sh' >> /etc/passwd
-mkdir -p /tmp/profile
-chown 1875:1875 /tmp/profile
+mkdir -p /tmp/profile/{native,AppImage}
+chown -R 1875:1875 /tmp/profile
 dbus-uuidgen --ensure
 command -v dbus-run-session
 chmod +x /packages/*.AppImage
@@ -57,14 +61,22 @@ for format in native AppImage; do
   echo "Testing $format on $image"
   # Docker's default seccomp policy disallows WebKit's nested user namespace.
   # This test-only override stays inside the disconnected, disposable container.
-  docker exec --user 1875:1875 -e "DISPLAY=$DISPLAY" -e HOME=/tmp/profile -e GDK_BACKEND=x11 \
+  docker exec --user 1875:1875 -e "DISPLAY=$DISPLAY" -e "HOME=/tmp/profile/$format" -e GDK_BACKEND=x11 \
     -e WEBKIT_DISABLE_DMABUF_RENDERER=1 -e WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 \
     "$box" dbus-run-session -- bash -ec '
       if [[ "$1" == native ]]; then exec /usr/bin/lights-on; fi
       exec /packages/*.AppImage --appimage-extract-and-run
     ' _ "$format" &
   client=$!
-  /usr/bin/python3 tests/packages/window.py
+  if ! /usr/bin/python3 tests/packages/window.py; then
+    docker top "$box" -eo pid,comm
+    if ! kill -0 "$client" 2>/dev/null; then wait "$client"; fi
+    exit 1
+  fi
   docker restart -t 1 "$box" >/dev/null
   wait "$client" || true
 done
+if [[ "$image" == archlinux:base ]]; then
+  docker cp "$box:/arch-package" .
+  (cd arch-package && sha256sum -c SHA256SUMS)
+fi
