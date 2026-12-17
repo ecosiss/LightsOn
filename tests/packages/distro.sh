@@ -50,15 +50,16 @@ INSTALL
 
 # Use only the runner's private X server. No host session, devices or network.
 docker network disconnect bridge "$box"
-# Xvfb writes the chosen display number only once it is accepting clients.
-coproc VDISPLAY { exec Xvfb -displayfd 1 -screen 0 1280x800x24 -nolisten tcp -ac -noreset; }
-xpid=$VDISPLAY_PID
-trap 'kill "$xpid" || true; docker rm -f "$box" >/dev/null' EXIT
-read -r -t 15 display <&"${VDISPLAY[0]}"
-export DISPLAY=":$display"
-xdotool getdisplaygeometry
 for format in native AppImage; do
   echo "Testing $format on $image"
+  # A shared X server retains the previous session's accessibility bus on
+  # the root window even after Docker has stopped all of the clients.
+  coproc VDISPLAY { exec Xvfb -displayfd 1 -screen 0 1280x800x24 -nolisten tcp -ac -noreset; }
+  xpid=$VDISPLAY_PID
+  trap 'kill "$xpid" || true; docker rm -f "$box" >/dev/null' EXIT
+  read -r -t 15 display <&"${VDISPLAY[0]}"
+  export DISPLAY=":$display"
+  xdotool getdisplaygeometry
   # Docker's default seccomp policy disallows WebKit's nested user namespace.
   # This test-only override stays inside the disconnected, disposable container.
   docker exec --user 1875:1875 -e "DISPLAY=$DISPLAY" -e "HOME=/tmp/profile/$format" -e GDK_BACKEND=x11 \
@@ -69,14 +70,23 @@ for format in native AppImage; do
     ' _ "$format" &
   client=$!
   if ! /usr/bin/python3 tests/packages/window.py; then
-    docker top "$box" -eo pid,comm
-    if ! kill -0 "$client" 2>/dev/null; then wait "$client"; fi
+    docker top "$box" -eo pid,comm || true
+    if ! kill -0 "$client" 2>/dev/null; then wait "$client" || echo "Launch exited with status $?"; fi
+    if [[ "$format" == AppImage ]]; then
+      docker exec --user 1875:1875 -w /tmp/profile/AppImage "$box" bash -ec '
+        /packages/*.AppImage --appimage-extract usr/bin/lights-on
+        ldd -r squashfs-root/usr/bin/lights-on
+      '
+    fi
     exit 1
+  fi
+  if [[ "$format" == native && "$image" == archlinux:base ]]; then
+    docker cp "$box:/arch-package" .
+    (cd arch-package && sha256sum -c SHA256SUMS)
   fi
   docker restart -t 1 "$box" >/dev/null
   wait "$client" || true
+  kill "$xpid"
+  wait "$xpid" || true
+  trap 'docker rm -f "$box" >/dev/null' EXIT
 done
-if [[ "$image" == archlinux:base ]]; then
-  docker cp "$box:/arch-package" .
-  (cd arch-package && sha256sum -c SHA256SUMS)
-fi
