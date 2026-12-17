@@ -21,7 +21,7 @@ case "$ID" in
     dnf -y install ./*.rpm dbus-daemon dejavu-sans-fonts
     ;;
   opensuse-tumbleweed)
-    zypper --non-interactive install --allow-unsigned-rpm --no-recommends ./*.rpm dbus-1 dejavu-fonts
+    zypper --non-interactive install --allow-unsigned-rpm --no-recommends ./*.rpm dbus-1 dbus-1-daemon dejavu-fonts
     ;;
   arch)
     pacman -Syu --noconfirm --needed base-devel rust nodejs npm webkit2gtk-4.1 libayatana-appindicator ttf-dejavu
@@ -37,6 +37,7 @@ echo 'tester:x:1875:1875::/tmp/profile:/bin/sh' >> /etc/passwd
 mkdir -p /tmp/profile
 chown 1875:1875 /tmp/profile
 dbus-uuidgen --ensure
+command -v dbus-run-session
 chmod +x /packages/*.AppImage
 test -x /usr/bin/lights-on
 grep -l 'Exec=.*lights-on' /usr/share/applications/*.desktop
@@ -45,15 +46,18 @@ INSTALL
 
 # Use only the runner's private X server. No host session, devices or network.
 docker network disconnect bridge "$box"
-export DISPLAY=:97
-Xvfb "$DISPLAY" -screen 0 1280x800x24 -nolisten tcp -ac &
-xpid=$!
-trap 'kill "$xpid"; docker rm -f "$box" >/dev/null' EXIT
+# Xvfb writes the chosen display number only once it is accepting clients.
+coproc VDISPLAY { exec Xvfb -displayfd 1 -screen 0 1280x800x24 -nolisten tcp -ac -noreset; }
+xpid=$VDISPLAY_PID
+trap 'kill "$xpid" || true; docker rm -f "$box" >/dev/null' EXIT
+read -r -t 15 display <&"${VDISPLAY[0]}"
+export DISPLAY=":$display"
+xdotool getdisplaygeometry
 for format in native AppImage; do
   echo "Testing $format on $image"
   # Docker's default seccomp policy disallows WebKit's nested user namespace.
   # This test-only override stays inside the disconnected, disposable container.
-  docker exec --user 1875:1875 -e DISPLAY -e HOME=/tmp/profile -e GDK_BACKEND=x11 \
+  docker exec --user 1875:1875 -e "DISPLAY=$DISPLAY" -e HOME=/tmp/profile -e GDK_BACKEND=x11 \
     -e WEBKIT_DISABLE_DMABUF_RENDERER=1 -e WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 \
     "$box" dbus-run-session -- bash -ec '
       if [[ "$1" == native ]]; then exec /usr/bin/lights-on; fi
