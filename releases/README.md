@@ -1,31 +1,22 @@
-# Lights On for Linux
+# Lights On 0.2.0-alpha.2
 
-**0.2.0-alpha.2** adds motherboard and fan previews, a channel selector and fan speed history. [Read the release notes](../CHANGELOG.md).
+This [Linux prerelease](https://github.com/ecosiss/LightsOn/releases/tag/v0.2.0-alpha.2) adds a motherboard view for [case fan lighting](../README.md#case-fan-lighting). You can select individual ARGB headers on supported boards and check fan speed history in **Cooling**.
 
-## Download a test build
+## Linux downloads (x86_64)
 
-1. Open [Linux builds on GitHub](https://github.com/ecosiss/LightsOn/actions/workflows/linux.yml?query=branch%3Amain+status%3Asuccess) while signed in.
-2. Choose a successful `main` run. Under **Artifacts**, download `linux-x86_64` and extract the ZIP.
-3. Open a terminal in the extracted folder. Check the files and start the AppImage:
+| System | Download |
+| --- | --- |
+| Arch Linux or CachyOS | [lights-on-0.2.0alpha2-1-x86_64.pkg.tar.zst](https://github.com/ecosiss/LightsOn/releases/download/v0.2.0-alpha.2/lights-on-0.2.0alpha2-1-x86_64.pkg.tar.zst) |
+| Debian 13 or Ubuntu 24.04 / 26.04 | [Lights-On-0.2.0-alpha.2-amd64.deb](https://github.com/ecosiss/LightsOn/releases/download/v0.2.0-alpha.2/Lights-On-0.2.0-alpha.2-amd64.deb) |
+| Fedora 43 / 44 or openSUSE Tumbleweed | [Lights-On-0.2.0-alpha.2-x86_64.rpm](https://github.com/ecosiss/LightsOn/releases/download/v0.2.0-alpha.2/Lights-On-0.2.0-alpha.2-x86_64.rpm) |
+| Run without installing, with [system WebKitGTK 4.1](../docs/installation.md#standalone) | [Lights-On-0.2.0-alpha.2-x86_64.AppImage](https://github.com/ecosiss/LightsOn/releases/download/v0.2.0-alpha.2/Lights-On-0.2.0-alpha.2-x86_64.AppImage) |
+
+## Verify your download
+
+Save [SHA256SUMS](https://github.com/ecosiss/LightsOn/releases/download/v0.2.0-alpha.2/SHA256SUMS) alongside your package. In that folder, run:
 
 ```sh
-sha256sum -c SHA256SUMS
-chmod +x Lights-On-*-x86_64.AppImage
-./Lights-On-*-x86_64.AppImage
+sha256sum --check --ignore-missing SHA256SUMS
 ```
 
-If the list is empty or an artifact has expired, [build from source](../README.md#build-from-source). GitHub keeps test builds for a limited time. Tagged versions appear on [GitHub Releases](https://github.com/ecosiss/LightsOn/releases) once published.
-
-## Choose a package
-
-| File | Use it for |
-| --- | --- |
-| `.AppImage` | Run directly on x86_64 Linux with the [required system libraries](../docs/installation.md#standalone). |
-| `.deb` | Install with APT on a compatible Debian or Ubuntu system. |
-| `.rpm` | Install with DNF or Zypper on a compatible Fedora or openSUSE system. |
-| `.pkg.tar.zst` | Install with pacman on Arch or CachyOS. Build it [locally](../README.md#arch-and-cachyos) with the included PKGBUILD template. |
-| `-source.tar.gz` | Inspect or build the source at the packaged commit. |
-
-Use the [installation commands for your distribution](../README.md#installation), or run `bash install.sh --check` in the extracted folder to check the package selection and checksum. Run `bash install.sh` to install.
-
-The [packaging commands](../docs/installation.md#packaging) write local builds to `releases/linux-x86_64/`. Git tracks these instructions and the build scripts. The compiled files stay in the output folder and GitHub artifacts.
+Look for your filename followed by `OK`, then follow the [installation instructions](../README.md#installation) for your distribution.

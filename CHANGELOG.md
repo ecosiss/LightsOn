@@ -1,7 +1,8 @@
 # Release notes
 
-## 0.2.0-alpha.2 · Linux preview
+## [0.2.0-alpha.2](https://github.com/ecosiss/LightsOn/releases/tag/v0.2.0-alpha.2) · Linux prerelease
 
+- Published Arch, DEB, RPM and AppImage downloads with SHA-256 checksums. [Installation checks](docs/qa.md#distribution-checks) cover seven Linux environments.
 - Replaced the green interface accents and desktop icon with silver and blue.
 - Added a motherboard preview with selectable OpenRGB lighting channels. Named fan zones can show a fan preview.
 - Added read-only fan channel history and a fan model alongside active tachometer readings.

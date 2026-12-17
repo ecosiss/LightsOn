@@ -1,37 +1,32 @@
 # Linux installation
 
-The alpha targets x86_64. Find [available builds](../releases/) or [compile the app](../README.md#build-from-source). Local builds depend on the build host's libc and other system libraries.
+Choose a [Linux x86_64 download](../releases/), verify its checksum and use the [install command for your distribution](../README.md#installation). The published DEB, RPM and AppImage require glibc 2.39 or newer. On older systems, [build from source](../README.md#build-from-source) if the required libraries are available.
 
 ## Standalone
 
-The standard AppImage needs GTK 3, WebKitGTK 4.1 and Ayatana AppIndicator. Install them through the distribution package manager. FUSE must be available, or use `--appimage-extract-and-run` where supported. No desktop files are needed for a standalone run.
+The AppImage needs GTK 3, WebKitGTK 4.1 and Ayatana AppIndicator. Install those libraries with your distribution's package manager. If FUSE is unavailable, add `--appimage-extract-and-run` to the second command.
 
 ```sh
 chmod +x Lights-On-0.2.0-alpha.2-x86_64.AppImage
 ./Lights-On-0.2.0-alpha.2-x86_64.AppImage
 ```
 
-The separate **arch-local** test image includes a matching Arch WebKit runtime for the development machine. It prefers installed WebKit and otherwise uses bubblewrap and user namespaces to provide helper paths in a private mount namespace. This build is for local testing, not redistribution. Its filename in Downloads may be shortened to `Lights-On-0.2.0-alpha.2.AppImage`. Remove a standalone image by quitting the application and deleting the file.
+To remove the standalone app, quit Lights On and delete the AppImage.
 
-## Package installation
+## Native packages
 
-Put `install.sh`, `uninstall.sh`, `SHA256SUMS` and the matching release package in one directory. Inspect the scripts and obtain the manifest from a trusted source; checksums detect corruption but cannot authenticate their own origin.
+The package manager installs the app as `lights-on` and resolves the dependencies. Open the app as your regular desktop user.
 
-```sh
-less install.sh
-bash install.sh --check
-bash install.sh
-```
+| System | Package | Removal command |
+| --- | --- | --- |
+| Arch Linux, CachyOS | `.pkg.tar.zst` | `sudo pacman -R lights-on` |
+| Debian, Ubuntu | `.deb` | `sudo apt remove lights-on` |
+| Fedora | `.rpm` | `sudo dnf remove lights-on` |
+| openSUSE Tumbleweed | `.rpm` | `sudo zypper remove lights-on` |
 
-The installer identifies the distribution, package manager and architecture and verifies the selected file. Native installation asks before running the package manager with sudo; review its dependency transaction. `--check` only verifies selection and checksum for native packages. The AppImage fallback and `--portable` check library availability and install under `~/.local/bin` and `$XDG_DATA_HOME` (default `~/.local/share`). Use one package type at a time.
+Before removing the app, disable **Launch on startup** in Settings and quit from the tray if enabled. Removing a package preserves your local profiles.
 
-|Target family|Installation path|Runtime dependencies|
-|---|---|---|
-|Ubuntu, Debian, Mint, Pop!_OS|APT / DEB|libwebkit2gtk-4.1-0, libgtk-3-0 (or t64 equivalent), libayatana-appindicator3-1|
-|Arch, CachyOS, EndeavourOS|pacman / pkg.tar.zst|webkit2gtk-4.1, gtk3, libayatana-appindicator|
-|Fedora, openSUSE|DNF or Zypper / RPM|WebKitGTK 4.1, GTK 3 and Ayatana indicator; names depend on release|
-
-Disable Launch on startup in Settings before uninstalling. Quit via tray if enabled. Run `bash uninstall.sh` for managed installations. Local profile data is preserved. Use the same steps before changing package types. For no tray support, keep Close to system tray off; GNOME may require an AppIndicator extension. Window positioning is compositor-dependent on Wayland.
+If your desktop has no system tray, leave **Close to system tray** off. GNOME may require an AppIndicator extension. Window positioning depends on your Wayland compositor.
 
 ## Permissions and background work
 
@@ -71,3 +66,7 @@ bash releases/linux-x86_64/install.sh --check
 ```
 
 The image script requires curl, squashfs-tools, and the pinned SHA-256-checked x86_64 Type 2 runtime (or pass a local copy as argument one). The optional Arch script creates a local binary archive, populated PKGBUILD and package, without installing dependencies. Use an empty `releases/linux-x86_64/` for each version. The separate arch-local build stays in `release/` and must not be published. Inspect package metadata and third-party notices, then test on the target OS before publishing. GitHub Actions prepares a draft release for matching `v` tags.
+
+For a local build, the output directory also contains `install.sh` and `uninstall.sh`. The installer selects the package for your system, verifies its checksum and asks before running the package manager. Use `--check` to inspect the selection without installing. `--portable` uses the AppImage and installs under `~/.local/bin` and `$XDG_DATA_HOME` (default `~/.local/share`).
+
+To rebuild the published Arch package from its pinned source, use `makepkg -s` inside [`packaging/aur`](../packaging/aur/) on an up-to-date Arch system with `base-devel` installed. Run `makepkg` as a regular user.
